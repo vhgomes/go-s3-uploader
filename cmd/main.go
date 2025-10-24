@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"github.com/joho/godotenv"
-	"github.com/vhgomes/go-s3-uploader/internal/config"
+	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
+	"github.com/vhgomes/go-s3-uploader/internal/handlers"
 	"github.com/vhgomes/go-s3-uploader/internal/server"
+	"github.com/vhgomes/go-s3-uploader/internal/services"
 	"log"
 	"time"
 )
@@ -19,13 +21,23 @@ func main() {
 		log.Println("No .env file found, using system environment variables")
 	}
 
-	cfg := config.Load()
+	cfg := appconfig.Load()
+
+	// iniciar o serviço s3
+	s3Service, err := services.NewS3Service(cfg)
+	if err != nil {
+		log.Fatalf("Failed to create S3 service: %v", err)
+	}
+
+	// inicio de handlers
+	bucketHandler := handlers.NewBucketHandler(s3Service)
 
 	log.Printf("Starting server on %s:%s", cfg.Server.Host, cfg.Server.Port)
 	log.Printf("S3 Bucket: %s", cfg.S3.UploadBucket)
 	log.Printf("AWS Endpoint: %s", cfg.AWS.EndpointURL)
 
-	router := server.SetupRouter(ctx)
+	router := server.SetupRouter(ctx, bucketHandler)
+
 	log.Println("Server Running on :8080")
 	if err := router.Run(":8080"); err != nil {
 		log.Fatal(err)
