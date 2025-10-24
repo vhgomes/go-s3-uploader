@@ -43,3 +43,9 @@ func main() {
 		log.Fatal(err)
 	}
 }
+
+// Criar bucket padrão
+// aws --endpoint-url=http://localhost:4566 s3 mb s3://uploads
+//
+// Listar buckets
+// aws --endpoint-url=http://localhost:4566 s3 ls
