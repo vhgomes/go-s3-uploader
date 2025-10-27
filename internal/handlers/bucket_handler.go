@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/vhgomes/go-s3-uploader/internal/services"
 	"net/http"
+	"strconv"
 )
 
 type BucketHandler struct {
@@ -51,4 +52,25 @@ func (h *BucketHandler) S3Health(c *gin.Context) {
 		"status":  "healthy",
 		"service": "s3",
 	})
+}
+
+func (h *BucketHandler) ListObjects(c *gin.Context) {
+	bucket := c.Query("bucket")
+	prefix := c.Query("prefix")
+	maxKeys := int32(100)
+	if mk := c.Query("max_keys"); mk != "" {
+		if parsed, err := strconv.Atoi(mk); err == nil {
+			maxKeys = int32(parsed)
+		}
+	}
+
+	continuationToken := c.Query("continuation_token")
+
+	result, err := h.s3Service.ListObjects(c.Request.Context(), bucket, prefix, continuationToken, maxKeys)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, result)
 }

@@ -21,14 +21,18 @@ func SetupRouter(ctx context.Context, bucketHandler *handlers.BucketHandler, upl
 			"data":   "health checked!",
 		})
 	})
-
+	// Health
 	router.GET("/health/s3", bucketHandler.S3Health)
+
+	//Buckets
 	router.GET("/buckets", bucketHandler.ListBuckets)
+	router.GET("/objects", bucketHandler.ListObjects)
 
 	// Uploads
 	router.GET("/upload/config", uploadHandler.GetUploadConfig)
 	router.POST("/upload", uploadHandler.UploadFile)
 	router.POST("/upload/multiple", uploadHandler.UploadMultipleFiles)
+
 	// PreSigned
 	router.POST("/upload/presigned", uploadHandler.GeneratePresignedURL)
 

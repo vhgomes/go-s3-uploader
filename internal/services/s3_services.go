@@ -6,6 +6,8 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
+	"github.com/vhgomes/go-s3-uploader/internal/responses"
+	"time"
 )
 
 type S3Service struct {
@@ -65,6 +67,50 @@ func (s *S3Service) ListBuckets(ctx context.Context) ([]string, error) {
 	}
 
 	return buckets, nil
+}
+
+// ListObjects listagem dos objetos de um bucket (paginação)
+func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuationToken string, maxKeys int32) (responses.ListObjectsResponse, error) {
+	input := &s3.ListObjectsV2Input{
+		Bucket:            aws.String(bucket),
+		Prefix:            aws.String(prefix),
+		ContinuationToken: nil,
+		MaxKeys:           aws.Int32(maxKeys),
+	}
+
+	if continuationToken != "" {
+		input.ContinuationToken = aws.String(continuationToken)
+	}
+
+	resp, err := s.client.ListObjectsV2(ctx, input)
+	if err != nil {
+		return responses.ListObjectsResponse{}, err
+	}
+
+	objects := make([]responses.S3Object, 0, len(resp.Contents))
+	for _, obj := range resp.Contents {
+		if obj.Key != nil {
+			lastModified := time.Time{}
+			if obj.LastModified != nil {
+				lastModified = *obj.LastModified
+			}
+
+			objects = append(objects, responses.S3Object{
+				Key:          *obj.Key,
+				Size:         *obj.Size,
+				LastModified: lastModified,
+			})
+		}
+	}
+
+	return responses.ListObjectsResponse{
+		Objects:               objects,
+		IsTruncated:           *resp.IsTruncated,
+		NextContinuationToken: aws.ToString(resp.NextContinuationToken),
+		Prefix:                prefix,
+		MaxKeys:               maxKeys,
+		Total:                 len(objects),
+	}, nil
 }
 
 // HealthCheck verifica se a conexão com S3 está funcionando
