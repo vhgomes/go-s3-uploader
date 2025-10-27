@@ -23,20 +23,23 @@ func main() {
 
 	cfg := appconfig.Load()
 
-	// iniciar o serviço s3
 	s3Service, err := services.NewS3Service(cfg)
 	if err != nil {
 		log.Fatalf("Failed to create S3 service: %v", err)
 	}
 
-	// inicio de handlers
+	// Inicializar upload service
+	uploadService := services.NewUploadService(s3Service.GetClient(), cfg)
+
+	// Inicializar handlers
 	bucketHandler := handlers.NewBucketHandler(s3Service)
+	uploadHandler := handlers.NewUploadHandler(uploadService)
 
 	log.Printf("Starting server on %s:%s", cfg.Server.Host, cfg.Server.Port)
 	log.Printf("S3 Bucket: %s", cfg.S3.UploadBucket)
 	log.Printf("AWS Endpoint: %s", cfg.AWS.EndpointURL)
 
-	router := server.SetupRouter(ctx, bucketHandler)
+	router := server.SetupRouter(ctx, bucketHandler, uploadHandler)
 
 	log.Println("Server Running on :8080")
 	if err := router.Run(":8080"); err != nil {

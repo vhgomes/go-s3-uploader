@@ -7,23 +7,28 @@ import (
 	"github.com/vhgomes/go-s3-uploader/internal/middlewares"
 )
 
-func SetupRouter(ctx context.Context, bucketHandler *handlers.BucketHandler) *gin.Engine {
+func SetupRouter(ctx context.Context, bucketHandler *handlers.BucketHandler, uploadHandler *handlers.UploadHandler) *gin.Engine {
 	router := gin.Default()
 
 	// adicionado middleware de logging
 	router.Use(middlewares.Logger())
 	router.Use(middlewares.CorsDevMiddleware())
 
-	// health check route
+	// rota health check
 	router.GET("/health-check", func(c *gin.Context) {
 		c.JSON(200, gin.H{
 			"status": "OK",
-			"data":   "hello world",
+			"data":   "health checked!",
 		})
 	})
 
 	router.GET("/health/s3", bucketHandler.S3Health)
 	router.GET("/buckets", bucketHandler.ListBuckets)
+
+	// Uploads
+	router.GET("/upload/config", uploadHandler.GetUploadConfig)
+	router.POST("/upload", uploadHandler.UploadFile)
+	router.POST("/upload/multiple", uploadHandler.UploadMultipleFiles)
 
 	return router
 }
