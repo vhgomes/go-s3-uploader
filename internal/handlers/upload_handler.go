@@ -1,14 +1,10 @@
 package handlers
 
 import (
-	"fmt"
-	"io"
-	"net/http"
-	"path/filepath"
-	"strings"
-
 	"github.com/gin-gonic/gin"
 	"github.com/vhgomes/go-s3-uploader/internal/services"
+	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"net/http"
 )
 
 type UploadHandler struct {
@@ -22,84 +18,36 @@ func NewUploadHandler(uploadService *services.UploadService) *UploadHandler {
 }
 
 func (h *UploadHandler) UploadFile(c *gin.Context) {
-	// Obter arquivo do form
 	file, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error":   "File is required",
-			"details": err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File is required", "details": err.Error()})
 		return
 	}
 
-	// Validar extensão do arquivo
-	if !h.isValidFileExtension(file.Filename) {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error":   "File type not allowed",
-			"details": fmt.Sprintf("Allowed extensions: %v", h.uploadService.GetAllowedExtensions()),
-		})
-		return
-	}
-
-	// Abrir arquivo
-	openedFile, err := file.Open()
+	fileKey, fileBytes, err := utils.ProcessFile(file, h.uploadService.GetAllowedExtensions())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to open file",
-			"details": err.Error(),
-		})
-		return
-	}
-	defer openedFile.Close()
-
-	// Ler arquivo para bytes
-	fileBytes, err := io.ReadAll(openedFile)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to read file",
-			"details": err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	// Fazer upload para S3
-	err = h.uploadService.UploadFile(c.Request.Context(), file.Filename, fileBytes)
-	if err != nil {
-		statusCode := http.StatusInternalServerError
-		if strings.Contains(err.Error(), "file size exceeds maximum allowed size") {
-			statusCode = http.StatusRequestEntityTooLarge
-		}
-
-		c.JSON(statusCode, gin.H{
-			"error":   "Upload failed",
-			"details": err.Error(),
-		})
+	if err := h.uploadService.UploadFile(c.Request.Context(), file.Filename, fileBytes); err != nil {
+		c.JSON(utils.MapUploadError(err), gin.H{"error": "Upload failed", "details": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"message":  "File uploaded successfully",
-		"filename": file.Filename,
-		"size":     file.Size,
-		"key":      h.uploadService.GenerateFileKey(file.Filename),
-	})
+	c.JSON(http.StatusOK, utils.BuildUploadResponse(file, fileKey))
 }
 
 func (h *UploadHandler) UploadMultipleFiles(c *gin.Context) {
 	form, err := c.MultipartForm()
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error":   "Invalid form data",
-			"details": err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid form data", "details": err.Error()})
 		return
 	}
 
 	files := form.File["files"]
 	if len(files) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "No files provided",
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "No files provided"})
 		return
 	}
 
@@ -107,39 +55,23 @@ func (h *UploadHandler) UploadMultipleFiles(c *gin.Context) {
 	errors := make([]string, 0)
 
 	for _, file := range files {
-		// Validar extensão
-		if !h.isValidFileExtension(file.Filename) {
-			errors = append(errors, fmt.Sprintf("%s: file type not allowed", file.Filename))
+		fileKey, fileBytes, err := utils.ProcessFile(file, h.uploadService.GetAllowedExtensions())
+		if err != nil {
+			errors = append(errors, file.Filename+": "+err.Error())
 			continue
 		}
 
-		// Abrir e ler arquivo
-		openedFile, err := file.Open()
-		if err != nil {
-			errors = append(errors, fmt.Sprintf("%s: %s", file.Filename, err.Error()))
+		if err := h.uploadService.UploadFile(c.Request.Context(), file.Filename, fileBytes); err != nil {
+			errors = append(errors, file.Filename+": "+err.Error())
 			continue
 		}
 
-		fileBytes, err := io.ReadAll(openedFile)
-		openedFile.Close()
+		results = append(results, utils.BuildUploadResponse(file, fileKey))
+	}
 
-		if err != nil {
-			errors = append(errors, fmt.Sprintf("%s: %s", file.Filename, err.Error()))
-			continue
-		}
-
-		// Fazer upload
-		err = h.uploadService.UploadFile(c.Request.Context(), file.Filename, fileBytes)
-		if err != nil {
-			errors = append(errors, fmt.Sprintf("%s: %s", file.Filename, err.Error()))
-		} else {
-			results = append(results, map[string]interface{}{
-				"filename": file.Filename,
-				"size":     file.Size,
-				"status":   "uploaded",
-				"key":      h.uploadService.GenerateFileKey(file.Filename),
-			})
-		}
+	status := http.StatusOK
+	if len(results) == 0 && len(errors) > 0 {
+		status = http.StatusBadRequest
 	}
 
 	response := gin.H{
@@ -153,31 +85,9 @@ func (h *UploadHandler) UploadMultipleFiles(c *gin.Context) {
 		response["errors"] = errors
 	}
 
-	status := http.StatusOK
-	if len(results) == 0 && len(errors) > 0 {
-		status = http.StatusBadRequest
-	}
-
 	c.JSON(status, response)
 }
 
 func (h *UploadHandler) GetUploadConfig(c *gin.Context) {
-	config := h.uploadService.GetUploadStats()
-
-	c.JSON(http.StatusOK, gin.H{
-		"config": config,
-	})
-}
-
-// isValidFileExtension valida a extensão do arquivo
-func (h *UploadHandler) isValidFileExtension(filename string) bool {
-	ext := strings.ToLower(filepath.Ext(filename))
-	allowedExts := h.uploadService.GetAllowedExtensions()
-
-	for _, allowedExt := range allowedExts {
-		if ext == strings.ToLower(allowedExt) {
-			return true
-		}
-	}
-	return false
+	c.JSON(http.StatusOK, gin.H{"config": h.uploadService.GetUploadStats()})
 }
