@@ -30,10 +30,11 @@ func main() {
 
 	// Inicializar upload service
 	uploadService := services.NewUploadService(s3Service.GetClient(), cfg)
+	presignedService := services.NewPresignedService(s3Service.GetClient(), cfg)
 
 	// Inicializar handlers
 	bucketHandler := handlers.NewBucketHandler(s3Service)
-	uploadHandler := handlers.NewUploadHandler(uploadService)
+	uploadHandler := handlers.NewUploadHandler(uploadService, presignedService)
 
 	log.Printf("Starting server on %s:%s", cfg.Server.Host, cfg.Server.Port)
 	log.Printf("S3 Bucket: %s", cfg.S3.UploadBucket)

@@ -5,13 +5,15 @@ import (
 	"github.com/vhgomes/go-s3-uploader/internal/services"
 	"github.com/vhgomes/go-s3-uploader/internal/utils"
 	"net/http"
+	"path/filepath"
+	"strings"
 )
 
 type UploadHandler struct {
 	uploadService *services.UploadService
 }
 
-func NewUploadHandler(uploadService *services.UploadService) *UploadHandler {
+func NewUploadHandler(uploadService *services.UploadService, service *services.PresignedService) *UploadHandler {
 	return &UploadHandler{
 		uploadService: uploadService,
 	}
@@ -90,4 +92,36 @@ func (h *UploadHandler) UploadMultipleFiles(c *gin.Context) {
 
 func (h *UploadHandler) GetUploadConfig(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"config": h.uploadService.GetUploadStats()})
+}
+
+func (h *UploadHandler) GeneratePresignedURL(c *gin.Context) {
+	var req struct {
+		Filename string `json:"filename" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Filename is required",
+		})
+		return
+	}
+
+	ext := strings.ToLower(filepath.Ext(req.Filename))
+	if !utils.IsAllowedExtension(ext, h.uploadService.GetAllowedExtensions()) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "File type not allowed",
+		})
+		return
+	}
+
+	presignedURL, err := h.uploadService.GeneratePresignedURL(c.Request.Context(), req.Filename)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Failed to generate presigned URL",
+			"details": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, presignedURL)
 }

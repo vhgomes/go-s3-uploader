@@ -29,6 +29,8 @@ func SetupRouter(ctx context.Context, bucketHandler *handlers.BucketHandler, upl
 	router.GET("/upload/config", uploadHandler.GetUploadConfig)
 	router.POST("/upload", uploadHandler.UploadFile)
 	router.POST("/upload/multiple", uploadHandler.UploadMultipleFiles)
+	// PreSigned
+	router.POST("/upload/presigned", uploadHandler.GeneratePresignedURL)
 
 	return router
 }
