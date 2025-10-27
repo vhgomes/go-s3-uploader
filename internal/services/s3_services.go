@@ -72,3 +72,7 @@ func (s *S3Service) HealthCheck(ctx context.Context) error {
 	_, err := s.client.ListBuckets(ctx, &s3.ListBucketsInput{})
 	return err
 }
+
+func (s *S3Service) GetClient() *s3.Client {
+	return s.client
+}
