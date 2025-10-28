@@ -119,6 +119,7 @@ func (s *S3Service) HealthCheck(ctx context.Context) error {
 	return err
 }
 
+// GetClient retornar o cliente S3
 func (s *S3Service) GetClient() *s3.Client {
 	return s.client
 }
