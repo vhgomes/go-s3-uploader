@@ -1,8 +1,9 @@
 package middlewares
 
 import (
-	"github.com/gin-gonic/gin"
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
 func CorsDevMiddleware() gin.HandlerFunc {
@@ -16,8 +17,6 @@ func CorsDevMiddleware() gin.HandlerFunc {
 			c.AbortWithStatus(http.StatusOK)
 			return
 		}
-
-		// Continuar para o próximo handler
 		c.Next()
 	}
 }

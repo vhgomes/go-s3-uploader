@@ -3,13 +3,13 @@ services:
     container_name: "${LOCALSTACK_DOCKER_NAME:-localstack-main}"
     image: localstack/localstack
     ports:
-      - "127.0.0.1:4566:4566"            # Porta única para todos os serviços
-      - "127.0.0.1:4510-4559:4510-4559"  # Portas extras se necessário
+      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:4510-4559:4510-4559"
     environment:
       - DEBUG=${DEBUG:-0}
-      - SERVICES=s3                       # ⭐ FOCAR APENAS NO S3 inicialmente
-      - DEFAULT_REGION=us-east-1          # ⭐ REGIÃO PADRÃO
-      - AWS_ACCESS_KEY_ID=test            # ⭐ CREDENCIAIS FIXAS PARA DEV
+      - SERVICES=s3
+      - DEFAULT_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
       - AWS_SECRET_ACCESS_KEY=test
       - EDGE_PORT=4566
       - DATA_DIR=/tmp/localstack/data

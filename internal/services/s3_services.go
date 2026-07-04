@@ -2,12 +2,13 @@ package services
 
 import (
 	"context"
+	"time"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
 	"github.com/vhgomes/go-s3-uploader/internal/responses"
-	"time"
 )
 
 type S3Service struct {
@@ -52,7 +53,6 @@ func NewS3Service(cfg *appconfig.Config) (*S3Service, error) {
 	}, nil
 }
 
-// ListBuckets lista todos os buckets S3 disponíveis
 func (s *S3Service) ListBuckets(ctx context.Context) ([]string, error) {
 	result, err := s.client.ListBuckets(ctx, &s3.ListBucketsInput{})
 	if err != nil {
@@ -69,7 +69,6 @@ func (s *S3Service) ListBuckets(ctx context.Context) ([]string, error) {
 	return buckets, nil
 }
 
-// ListObjects listagem dos objetos de um bucket (paginação)
 func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuationToken string, maxKeys int32) (responses.ListObjectsResponse, error) {
 	input := &s3.ListObjectsV2Input{
 		Bucket:            aws.String(bucket),
@@ -113,13 +112,11 @@ func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuatio
 	}, nil
 }
 
-// HealthCheck verifica se a conexão com S3 está funcionando
 func (s *S3Service) HealthCheck(ctx context.Context) error {
 	_, err := s.client.ListBuckets(ctx, &s3.ListBucketsInput{})
 	return err
 }
 
-// GetClient retornar o cliente S3
 func (s *S3Service) GetClient() *s3.Client {
 	return s.client
 }
