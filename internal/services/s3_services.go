@@ -9,6 +9,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
 	"github.com/vhgomes/go-s3-uploader/internal/responses"
+	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"go.uber.org/zap"
 )
 
 type S3Service struct {
@@ -17,8 +19,16 @@ type S3Service struct {
 }
 
 func NewS3Service(cfg *appconfig.Config) (*S3Service, error) {
+	utils.Info("Initializing S3 service",
+		zap.String("region", cfg.AWS.Region),
+		zap.String("endpoint", cfg.AWS.EndpointURL),
+	)
+
 	customResolver := aws.EndpointResolverWithOptionsFunc(func(service, region string, options ...interface{}) (aws.Endpoint, error) {
 		if cfg.AWS.EndpointURL != "" {
+			utils.Debug("Using custom endpoint resolver",
+				zap.String("endpoint", cfg.AWS.EndpointURL),
+			)
 			return aws.Endpoint{
 				URL:               cfg.AWS.EndpointURL,
 				HostnameImmutable: true,
@@ -40,12 +50,19 @@ func NewS3Service(cfg *appconfig.Config) (*S3Service, error) {
 		})),
 	)
 	if err != nil {
+		utils.Error("Failed to load AWS configuration", err,
+			zap.String("region", cfg.AWS.Region),
+		)
 		return nil, err
 	}
 
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.UsePathStyle = cfg.AWS.S3ForcePathStyle
 	})
+
+	utils.Info("S3 service initialized successfully",
+		zap.Bool("path_style", cfg.AWS.S3ForcePathStyle),
+	)
 
 	return &S3Service{
 		client: client,
@@ -54,8 +71,11 @@ func NewS3Service(cfg *appconfig.Config) (*S3Service, error) {
 }
 
 func (s *S3Service) ListBuckets(ctx context.Context) ([]string, error) {
+	utils.Debug("Listing buckets")
+
 	result, err := s.client.ListBuckets(ctx, &s3.ListBucketsInput{})
 	if err != nil {
+		utils.Error("Failed to list buckets", err)
 		return nil, err
 	}
 
@@ -66,10 +86,20 @@ func (s *S3Service) ListBuckets(ctx context.Context) ([]string, error) {
 		}
 	}
 
+	utils.Info("Buckets listed successfully",
+		zap.Int("count", len(buckets)),
+	)
+
 	return buckets, nil
 }
 
 func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuationToken string, maxKeys int32) (responses.ListObjectsResponse, error) {
+	utils.Debug("Listing objects",
+		zap.String("bucket", bucket),
+		zap.String("prefix", prefix),
+		zap.Int32("max_keys", maxKeys),
+	)
+
 	input := &s3.ListObjectsV2Input{
 		Bucket:            aws.String(bucket),
 		Prefix:            aws.String(prefix),
@@ -79,10 +109,17 @@ func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuatio
 
 	if continuationToken != "" {
 		input.ContinuationToken = aws.String(continuationToken)
+		utils.Debug("Using continuation token",
+			zap.String("token", continuationToken),
+		)
 	}
 
 	resp, err := s.client.ListObjectsV2(ctx, input)
 	if err != nil {
+		utils.Error("Failed to list objects", err,
+			zap.String("bucket", bucket),
+			zap.String("prefix", prefix),
+		)
 		return responses.ListObjectsResponse{}, err
 	}
 
@@ -102,6 +139,12 @@ func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuatio
 		}
 	}
 
+	utils.Info("Objects listed successfully",
+		zap.String("bucket", bucket),
+		zap.Int("count", len(objects)),
+		zap.Bool("truncated", *resp.IsTruncated),
+	)
+
 	return responses.ListObjectsResponse{
 		Objects:               objects,
 		IsTruncated:           *resp.IsTruncated,
@@ -113,8 +156,16 @@ func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuatio
 }
 
 func (s *S3Service) HealthCheck(ctx context.Context) error {
+	utils.Debug("Performing health check")
+
 	_, err := s.client.ListBuckets(ctx, &s3.ListBucketsInput{})
-	return err
+	if err != nil {
+		utils.Error("Health check failed", err)
+		return err
+	}
+
+	utils.Debug("Health check passed")
+	return nil
 }
 
 func (s *S3Service) GetClient() *s3.Client {

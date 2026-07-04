@@ -1,9 +1,11 @@
 package middlewares
 
 import (
-	"fmt"
-	"github.com/gin-gonic/gin"
 	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"go.uber.org/zap"
 )
 
 func Logger() gin.HandlerFunc {
@@ -13,12 +15,12 @@ func Logger() gin.HandlerFunc {
 		c.Next()
 
 		duration := time.Since(start)
-		fmt.Printf("[%s] %s %s %s took %v\n",
-			time.Now().Format("2006-01-02 15:04:05"),
-			c.Request.Method,
-			c.Request.URL.Path,
-			c.ClientIP(),
-			duration,
+		utils.Info("request completed",
+			zap.String("method", c.Request.Method),
+			zap.String("path", c.Request.URL.Path),
+			zap.String("client_ip", c.ClientIP()),
+			zap.Duration("duration", duration),
+			zap.Int("status", c.Writer.Status()),
 		)
 	}
 }

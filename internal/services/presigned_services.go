@@ -11,6 +11,7 @@ import (
 	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
 	"github.com/vhgomes/go-s3-uploader/internal/responses"
 	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"go.uber.org/zap"
 )
 
 type PresignedService struct {
@@ -31,6 +32,8 @@ func NewPresignedService(s3Client *s3.Client, cfg *appconfig.Config) *PresignedS
 
 func (s *PresignedService) GeneratePresignedURL(ctx context.Context, filename string) (*responses.PresignedURLResponse, error) {
 	fileKey := utils.GenerateFileKey(filename)
+	
+	utils.Info("Generating presigned URL", zap.String("filename", filename), zap.String("file_key", fileKey))
 
 	input := &s3.PutObjectInput{
 		Bucket:      aws.String(s.config.S3.UploadBucket),

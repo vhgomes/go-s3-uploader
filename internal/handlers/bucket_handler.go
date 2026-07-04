@@ -1,10 +1,13 @@
 package handlers
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/vhgomes/go-s3-uploader/internal/services"
 	"net/http"
 	"strconv"
+
+	"github.com/gin-gonic/gin"
+	"github.com/vhgomes/go-s3-uploader/internal/services"
+	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"go.uber.org/zap"
 )
 
 type BucketHandler struct {
@@ -22,6 +25,7 @@ func (h *BucketHandler) ListBuckets(c *gin.Context) {
 
 	buckets, err := h.s3Service.ListBuckets(ctx)
 	if err != nil {
+		utils.Error("Failed to list buckets", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Failed to list buckets",
 			"details": err.Error(),
@@ -40,6 +44,7 @@ func (h *BucketHandler) S3Health(c *gin.Context) {
 
 	err := h.s3Service.HealthCheck(ctx)
 	if err != nil {
+		utils.Error("S3 health check failed", err)
 		c.JSON(http.StatusServiceUnavailable, gin.H{
 			"status":  "unhealthy",
 			"service": "s3",
@@ -68,6 +73,7 @@ func (h *BucketHandler) ListObjects(c *gin.Context) {
 
 	result, err := h.s3Service.ListObjects(c.Request.Context(), bucket, prefix, continuationToken, maxKeys)
 	if err != nil {
+		utils.Error("Failed to list objects", err, zap.String("bucket", bucket))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

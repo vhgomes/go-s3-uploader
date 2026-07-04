@@ -1,8 +1,9 @@
 package config
 
 import (
-	"github.com/vhgomes/go-s3-uploader/internal/utils"
 	"strings"
+
+	"github.com/vhgomes/go-s3-uploader/internal/utils"
 )
 
 type Config struct {
@@ -53,12 +54,27 @@ func Load() *Config {
 		},
 		S3: S3Config{
 			UploadBucket:           utils.GetEnv("S3_UPLOAD_BUCKET", "uploads"),
-			MaxFileSize:            utils.GetEnvAsInt64("S3_MAX_FILE_SIZE", 10<<20), // 10MB
+			MaxFileSize:            utils.GetEnvAsInt64("S3_MAX_FILE_SIZE", 10<<20),
 			PresignedURLExpiration: utils.GetEnvAsInt("S3_PRESIGNED_URL_EXPIRATION", 900),
 		},
 		Security: SecurityConfig{
-			AllowedFileExtensions: strings.Split(utils.GetEnv("ALLOWED_FILE_EXTENSIONS", ".jpg,.jpeg,.png,.pdf,.txt"), ","),
+			AllowedFileExtensions: parseExtensions(utils.GetEnv("ALLOWED_FILE_EXTENSIONS", ".jpg,.jpeg,.png,.pdf,.txt")),
 			AllowedMimeTypes:      strings.Split(utils.GetEnv("ALLOWED_MIME_TYPES", "image/jpeg,image/png,application/pdf,text/plain"), ","),
 		},
 	}
+}
+
+func parseExtensions(extensions string) []string {
+	exts := strings.Split(extensions, ",")
+	cleaned := make([]string, 0, len(exts))
+	for _, ext := range exts {
+		ext = strings.TrimSpace(ext)
+		if ext != "" {
+			if !strings.HasPrefix(ext, ".") {
+				ext = "." + ext
+			}
+			cleaned = append(cleaned, strings.ToLower(ext))
+		}
+	}
+	return cleaned
 }

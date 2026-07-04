@@ -11,6 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
 	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"go.uber.org/zap"
 )
 
 type UploadService struct {
@@ -45,6 +46,8 @@ func (s *UploadService) UploadFile(ctx context.Context, fileName string, file []
 	}
 
 	fileKey := utils.GenerateFileKey(fileName)
+	
+	utils.Info("Uploading file to S3", zap.String("filename", fileName), zap.Int64("size", int64(len(file))), zap.String("file_key", fileKey))
 
 	input := &s3.PutObjectInput{
 		Bucket:        aws.String(s.config.S3.UploadBucket),
@@ -67,6 +70,8 @@ func (s *UploadService) UploadFile(ctx context.Context, fileName string, file []
 	if err != nil {
 		return fmt.Errorf("failed to upload file to S3: %w", err)
 	}
+
+	utils.Info("File uploaded successfully", zap.String("filename", fileName), zap.String("file_key", fileKey))
 
 	return nil
 }

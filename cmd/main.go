@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -14,18 +13,21 @@ import (
 	"github.com/vhgomes/go-s3-uploader/internal/handlers"
 	"github.com/vhgomes/go-s3-uploader/internal/server"
 	"github.com/vhgomes/go-s3-uploader/internal/services"
+	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"go.uber.org/zap"
 )
 
 func main() {
 	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found, using system environment variables")
+		utils.Warn("No .env file found, using system environment variables")
 	}
 
 	cfg := appconfig.Load()
 
 	s3Service, err := services.NewS3Service(cfg)
 	if err != nil {
-		log.Fatalf("Failed to create S3 service: %v", err)
+		utils.Error("Failed to create S3 service", err)
+		os.Exit(1)
 	}
 
 	uploadService := services.NewUploadService(s3Service.GetClient(), cfg)
@@ -34,9 +36,9 @@ func main() {
 	bucketHandler := handlers.NewBucketHandler(s3Service)
 	uploadHandler := handlers.NewUploadHandler(uploadService, presignedService)
 
-	log.Printf("Starting server on %s:%s", cfg.Server.Host, cfg.Server.Port)
-	log.Printf("S3 Bucket: %s", cfg.S3.UploadBucket)
-	log.Printf("AWS Endpoint: %s", cfg.AWS.EndpointURL)
+	utils.Info("Starting server", zap.String("host", cfg.Server.Host), zap.String("port", cfg.Server.Port))
+	utils.Info("S3 config", zap.String("bucket", cfg.S3.UploadBucket))
+	utils.Info("AWS config", zap.String("endpoint", cfg.AWS.EndpointURL))
 
 	router := server.SetupRouter(bucketHandler, uploadHandler)
 
@@ -52,23 +54,25 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 
 	go func() {
-		log.Println("Server Running on :8080")
+		utils.Info("Server Running", zap.String("port", "8080"))
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("Failed to start server: %v", err)
+			utils.Error("Failed to start server", err)
+			os.Exit(1)
 		}
 	}()
 
 	sig := <-quit
-	log.Printf("Received signal %v, shutting down gracefully...", sig)
+	utils.Info("Shutting down gracefully...", zap.Any("signal", sig))
 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer shutdownCancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("Server forced to shutdown: %v", err)
+		utils.Error("Server forced to shutdown", err)
+		os.Exit(1)
 	}
 
-	log.Println("Server exited gracefully")
+	utils.Info("Server exited gracefully")
 }
 
 // Criar bucket padrão

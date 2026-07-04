@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/vhgomes/go-s3-uploader/internal/services"
 	"github.com/vhgomes/go-s3-uploader/internal/utils"
+	"go.uber.org/zap"
 )
 
 type UploadHandler struct {
@@ -25,17 +26,20 @@ func NewUploadHandler(uploadService *services.UploadService, presignedService *s
 func (h *UploadHandler) UploadFile(c *gin.Context) {
 	file, err := c.FormFile("file")
 	if err != nil {
+		utils.Error("File is required", err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": "File is required", "details": err.Error()})
 		return
 	}
 
 	fileKey, fileBytes, err := utils.ProcessFile(file, h.uploadService.GetAllowedExtensions())
 	if err != nil {
+		utils.Error("Failed to process file", err, zap.String("filename", file.Filename))
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
 	if err := h.uploadService.UploadFile(c.Request.Context(), file.Filename, fileBytes); err != nil {
+		utils.Error("Upload failed", err, zap.String("filename", file.Filename))
 		c.JSON(utils.MapUploadError(err), gin.H{"error": "Upload failed", "details": err.Error()})
 		return
 	}
@@ -46,12 +50,14 @@ func (h *UploadHandler) UploadFile(c *gin.Context) {
 func (h *UploadHandler) UploadMultipleFiles(c *gin.Context) {
 	form, err := c.MultipartForm()
 	if err != nil {
+		utils.Error("Invalid form data", err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid form data", "details": err.Error()})
 		return
 	}
 
 	files := form.File["files"]
 	if len(files) == 0 {
+		utils.Warn("No files provided in multiple upload")
 		c.JSON(http.StatusBadRequest, gin.H{"error": "No files provided"})
 		return
 	}
@@ -62,11 +68,13 @@ func (h *UploadHandler) UploadMultipleFiles(c *gin.Context) {
 	for _, file := range files {
 		fileKey, fileBytes, err := utils.ProcessFile(file, h.uploadService.GetAllowedExtensions())
 		if err != nil {
+			utils.Error("Failed to process file", err, zap.String("filename", file.Filename))
 			errors = append(errors, file.Filename+": "+err.Error())
 			continue
 		}
 
 		if err := h.uploadService.UploadFile(c.Request.Context(), file.Filename, fileBytes); err != nil {
+			utils.Error("Upload failed", err, zap.String("filename", file.Filename))
 			errors = append(errors, file.Filename+": "+err.Error())
 			continue
 		}
@@ -103,6 +111,7 @@ func (h *UploadHandler) GeneratePresignedURL(c *gin.Context) {
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.Error("Filename is required", err)
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "Filename is required",
 		})
@@ -120,6 +129,7 @@ func (h *UploadHandler) GeneratePresignedURL(c *gin.Context) {
 	response, err := h.presignedService.GeneratePresignedURL(c.Request.Context(), req.Filename)
 
 	if err != nil {
+		utils.Error("Failed to generate presigned URL", err, zap.String("filename", req.Filename))
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Failed to generate presigned URL",
 			"details": err.Error(),
