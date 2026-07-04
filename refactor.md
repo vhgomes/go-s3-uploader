@@ -67,6 +67,7 @@ O método `GeneratePresignedURL` está definido com receiver `(s *UploadService)
 2. No `upload_handler.go`, armazene `presignedService` no struct
 3. No método `GeneratePresignedURL` do handler, use `h.presignedService`
 
+[x]
 ---
 
 ### [IMPORTANTE] — Middleware CORS com `*` em produção

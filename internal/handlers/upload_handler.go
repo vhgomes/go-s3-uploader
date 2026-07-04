@@ -1,21 +1,24 @@
 package handlers
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/vhgomes/go-s3-uploader/internal/services"
-	"github.com/vhgomes/go-s3-uploader/internal/utils"
 	"net/http"
 	"path/filepath"
 	"strings"
+
+	"github.com/gin-gonic/gin"
+	"github.com/vhgomes/go-s3-uploader/internal/services"
+	"github.com/vhgomes/go-s3-uploader/internal/utils"
 )
 
 type UploadHandler struct {
-	uploadService *services.UploadService
+	uploadService    *services.UploadService
+	presignedService *services.PresignedService
 }
 
-func NewUploadHandler(uploadService *services.UploadService, service *services.PresignedService) *UploadHandler {
+func NewUploadHandler(uploadService *services.UploadService, presignedService *services.PresignedService) *UploadHandler {
 	return &UploadHandler{
-		uploadService: uploadService,
+		uploadService:    uploadService,
+		presignedService: presignedService,
 	}
 }
 
@@ -114,7 +117,8 @@ func (h *UploadHandler) GeneratePresignedURL(c *gin.Context) {
 		return
 	}
 
-	presignedURL, err := h.uploadService.GeneratePresignedURL(c.Request.Context(), req.Filename)
+	response, err := h.presignedService.GeneratePresignedURL(c.Request.Context(), req.Filename)
+
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Failed to generate presigned URL",
@@ -123,5 +127,5 @@ func (h *UploadHandler) GeneratePresignedURL(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, presignedURL)
+	c.JSON(http.StatusOK, response)
 }

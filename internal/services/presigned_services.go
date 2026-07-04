@@ -2,14 +2,15 @@ package services
 
 import (
 	"context"
+	"path/filepath"
+	"strings"
+	"time"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
 	"github.com/vhgomes/go-s3-uploader/internal/responses"
 	"github.com/vhgomes/go-s3-uploader/internal/utils"
-	"path/filepath"
-	"strings"
-	"time"
 )
 
 type PresignedService struct {
@@ -28,7 +29,7 @@ func NewPresignedService(s3Client *s3.Client, cfg *appconfig.Config) *PresignedS
 	}
 }
 
-func (s *UploadService) GeneratePresignedURL(ctx context.Context, filename string) (*responses.PresignedURLResponse, error) {
+func (s *PresignedService) GeneratePresignedURL(ctx context.Context, filename string) (*responses.PresignedURLResponse, error) {
 	fileKey := utils.GenerateFileKey(filename)
 
 	input := &s3.PutObjectInput{
@@ -37,9 +38,7 @@ func (s *UploadService) GeneratePresignedURL(ctx context.Context, filename strin
 		ContentType: aws.String(utils.DetectContentType(filename)),
 	}
 
-	presignClient := s3.NewPresignClient(s.s3Client)
-
-	req, err := presignClient.PresignPutObject(ctx, input, func(opts *s3.PresignOptions) {
+	req, err := s.presignClient.PresignPutObject(ctx, input, func(opts *s3.PresignOptions) {
 		opts.Expires = time.Duration(s.config.S3.PresignedURLExpiration) * time.Second
 	})
 
@@ -53,7 +52,7 @@ func (s *UploadService) GeneratePresignedURL(ctx context.Context, filename strin
 		ExpiresAt: time.Now().Add(time.Duration(s.config.S3.PresignedURLExpiration) * time.Second),
 		FileKey:   fileKey,
 		Filename:  filename,
-		Headers:   map[string]string{}, // opcional: adicionar headers se necessário
+		Headers:   map[string]string{},
 	}, nil
 }
 
