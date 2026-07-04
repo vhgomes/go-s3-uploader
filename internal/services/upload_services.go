@@ -4,12 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"time"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	appconfig "github.com/vhgomes/go-s3-uploader/internal/config"
 	"github.com/vhgomes/go-s3-uploader/internal/utils"
-	"time"
 )
 
 type UploadService struct {
@@ -24,7 +25,17 @@ func NewUploadService(s3Client *s3.Client, cfg *appconfig.Config) *UploadService
 	}
 }
 
+var ErrBucketNotFound = fmt.Errorf("bucket not found")
+
 func (s *UploadService) UploadFile(ctx context.Context, fileName string, file []byte) error {
+
+	_, err := s.s3Client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: aws.String(s.config.S3.UploadBucket),
+	})
+	if err != nil {
+		return fmt.Errorf("bucket does not exist: %s: %w", s.config.S3.UploadBucket, ErrBucketNotFound)
+	}
+
 	if int64(len(file)) > s.config.S3.MaxFileSize {
 		return fmt.Errorf("file size exceeds maximum allowed size: %d bytes", s.config.S3.MaxFileSize)
 	}
@@ -52,7 +63,7 @@ func (s *UploadService) UploadFile(ctx context.Context, fileName string, file []
 		ServerSideEncryption: types.ServerSideEncryptionAes256,
 	}
 
-	_, err := s.s3Client.PutObject(ctx, input)
+	_, err = s.s3Client.PutObject(ctx, input)
 	if err != nil {
 		return fmt.Errorf("failed to upload file to S3: %w", err)
 	}

@@ -45,6 +45,8 @@ O código tenta fazer `PutObject` sem verificar se o bucket existe. O erro retor
 2. Se retornar `NotFound`, retorne erro específico com status apropriado
 3. Opcional: criar bucket automaticamente no startup para ambiente dev
 
+[x]
+
 ---
 
 ### [CRÍTICO] — PresignedService com método errado no receiver
