@@ -123,6 +123,8 @@ O router aplica `CorsDevMiddleware()` e `Logger()` para todas as rotas sem exce�
 2. Use `if cfg.Server.Env == "development"` para CORS dev, senão use CORS com origens restritas
 3. Use logger estruturado para todos os ambientes (não `fmt.Printf`)
 
+[x]
+
 ---
 
 ### [IMPORTANTE] — PresignedService.isAllowedFileType sem uso e duplicado
@@ -171,6 +173,8 @@ O construtor recebe `service *services.PresignedService` mas não o armazena. O 
 1. Adicione campo `presignedService` no `UploadHandler`
 2. Armazene o serviço no construtor
 3. No método `GeneratePresignedURL`, use `h.presignedService` em vez de `h.uploadService`
+
+[x]
 
 ---
 
@@ -249,18 +253,6 @@ Uploads múltiplos são processados sequencialmente. Para 10 arquivos de 10MB, l
 
 ---
 
-### [MELHORIA] — go.mod com Go 1.25.1 (unreleased/RC)
-
-**Localização:** `go.mod:3`
-
-**Problema:**
-`go 1.25.1` não é uma versão estável do Go. Isso causa problemas de compatibilidade com CI/CD e Docker images.
-
-**Correção:**
-Mude para versão estável atual: `go 1.23.0`
-
----
-
 ### [MELHORIA] — README com instruções incompletas
 
 **Localização:** `README.md:30-51`
@@ -294,18 +286,18 @@ Instruções de configuração incompletas:
 ## 📋 Checklist de Melhorias
 
 ### 🚨 Crítico
-- [ ] Implementar graceful shutdown com `http.Server`
-- [ ] Corrigir receiver do `GeneratePresignedURL` para `PresignedService`
-- [ ] Adicionar validação de bucket existente (`HeadBucket`) antes de upload
+- [x] Implementar graceful shutdown com `http.Server`
+- [x] Corrigir receiver do `GeneratePresignedURL` para `PresignedService`
+- [x] Adicionar validação de bucket existente (`HeadBucket`) antes de upload
 
 ### ⚡ Importante
 - [ ] Configurar CORS por ambiente (não permitir `*` em produção)
-- [ ] Substituir `fmt.Printf` por structured logging (`slog` ou `zap`)
-- [ ] Remover código morto (`isAllowedFileType`)
-- [ ] Armazenar `presignedService` no `UploadHandler`
+- [x] Substituir `fmt.Printf` por structured logging (`slog` ou `zap`)
+- [x] Remover código morto (`isAllowedFileType`)
+- [x] Armazenar `presignedService` no `UploadHandler`
 - [ ] Adicionar timeout configurável para operações S3
 - [ ] Aplicar middleware de CORS e logger condicional por ambiente
-- [ ] Validar bucket em `ListObjects` com `HeadBucket`
+- [x] Validar bucket em `ListObjects` com `HeadBucket`
 
 ### 🔧 Melhoria
 - [ ] Extrair valores mágicos para constantes/config

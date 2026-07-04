@@ -14,9 +14,10 @@ type Config struct {
 }
 
 type ServerConfig struct {
-	Port string
-	Host string
-	Env  string
+	Port           string
+	Host           string
+	Env            string
+	AllowedOrigins []string
 }
 
 type AWSConfig struct {
@@ -41,9 +42,10 @@ type SecurityConfig struct {
 func Load() *Config {
 	return &Config{
 		Server: ServerConfig{
-			Port: utils.GetEnv("SERVER_PORT", "8080"),
-			Host: utils.GetEnv("SERVER_HOST", "0.0.0.0"),
-			Env:  utils.GetEnv("ENVIRONMENT", "development"),
+			Port:           utils.GetEnv("SERVER_PORT", "8080"),
+			Host:           utils.GetEnv("SERVER_HOST", "0.0.0.0"),
+			Env:            utils.GetEnv("ENVIRONMENT", "development"),
+			AllowedOrigins: parseAllowedOrigins(utils.GetEnv("ALLOWED_ORIGINS", "*")),
 		},
 		AWS: AWSConfig{
 			EndpointURL:      utils.GetEnv("AWS_ENDPOINT_URL", "http://localhost:4566"),
@@ -62,6 +64,18 @@ func Load() *Config {
 			AllowedMimeTypes:      strings.Split(utils.GetEnv("ALLOWED_MIME_TYPES", "image/jpeg,image/png,application/pdf,text/plain"), ","),
 		},
 	}
+}
+
+func parseAllowedOrigins(origins string) []string {
+	parts := strings.Split(origins, ",")
+	cleaned := make([]string, 0, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p != "" {
+			cleaned = append(cleaned, p)
+		}
+	}
+	return cleaned
 }
 
 func parseExtensions(extensions string) []string {

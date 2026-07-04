@@ -1,0 +1,58 @@
+# Binaries for programs and plugins
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Build output
+/bin/
+/obj/
+
+# Vendor directory
+/vendor/
+
+# Dependency directories (remove the comment below to include it)
+# Godeps/
+
+# Go workspace file
+*.code-workspace
+
+# IDE/editor files
+.vscode/
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+.env.*
+
+# Localstack data (if used)
+localstack-data/
+
+# Docker
+docker-compose.override.yml
+docker-compose.*.yml
+
+# Logs
+*.log
+
+# Coverage
+coverage.out
+
+# Generated files
+*.generated.go
+
+# Misc
+node_modules/
+.dist/
+
+# Go modules
+# keep go.mod and go.sum but ignore module cache
+GOMODCACHE

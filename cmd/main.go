@@ -40,10 +40,11 @@ func main() {
 	utils.Info("S3 config", zap.String("bucket", cfg.S3.UploadBucket))
 	utils.Info("AWS config", zap.String("endpoint", cfg.AWS.EndpointURL))
 
-	router := server.SetupRouter(bucketHandler, uploadHandler)
+	router := server.SetupRouter(cfg, bucketHandler, uploadHandler)
 
+	addr := cfg.Server.Host + ":" + cfg.Server.Port
 	srv := &http.Server{
-		Addr:         ":8080",
+		Addr:         addr,
 		Handler:      router,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
@@ -54,7 +55,7 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 
 	go func() {
-		utils.Info("Server Running", zap.String("port", "8080"))
+		utils.Info("Server Running", zap.String("addr", addr))
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			utils.Error("Failed to start server", err)
 			os.Exit(1)

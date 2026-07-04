@@ -2,15 +2,16 @@ package server
 
 import (
 	"github.com/gin-gonic/gin"
+	"github.com/vhgomes/go-s3-uploader/internal/config"
 	"github.com/vhgomes/go-s3-uploader/internal/handlers"
 	"github.com/vhgomes/go-s3-uploader/internal/middlewares"
 )
 
-func SetupRouter(bucketHandler *handlers.BucketHandler, uploadHandler *handlers.UploadHandler) *gin.Engine {
+func SetupRouter(cfg *config.Config, bucketHandler *handlers.BucketHandler, uploadHandler *handlers.UploadHandler) *gin.Engine {
 	router := gin.Default()
 
 	router.Use(middlewares.Logger())
-	router.Use(middlewares.CorsDevMiddleware())
+	router.Use(middlewares.CorsMiddleware(cfg))
 
 	router.GET("/health-check", func(c *gin.Context) {
 		c.JSON(200, gin.H{
