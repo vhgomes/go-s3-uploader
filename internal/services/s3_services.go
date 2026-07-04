@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -99,6 +100,14 @@ func (s *S3Service) ListObjects(ctx context.Context, bucket, prefix, continuatio
 		zap.String("prefix", prefix),
 		zap.Int32("max_keys", maxKeys),
 	)
+
+	_, err := s.client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: aws.String(s.config.S3.UploadBucket),
+	})
+
+	if err != nil {
+		return responses.ListObjectsResponse{}, fmt.Errorf("bucket does not exist: %s: %w", s.config.S3.UploadBucket, ErrBucketNotFound)
+	}
 
 	input := &s3.ListObjectsV2Input{
 		Bucket:            aws.String(bucket),

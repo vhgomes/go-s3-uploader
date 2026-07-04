@@ -156,6 +156,8 @@ Remova o método `isAllowedFileType` do `PresignedService`.
 2. Faça `HeadBucket` antes de listar
 3. Se bucket não existir, retorne erro específico com status 404
 
+[x]
+
 ---
 
 ### [IMPORTANTE] — UploadHandler com presignedService não utilizado no construtor
