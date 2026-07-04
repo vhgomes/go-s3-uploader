@@ -1,14 +1,12 @@
 package server
 
 import (
-	"context"
-
 	"github.com/gin-gonic/gin"
 	"github.com/vhgomes/go-s3-uploader/internal/handlers"
 	"github.com/vhgomes/go-s3-uploader/internal/middlewares"
 )
 
-func SetupRouter(ctx context.Context, bucketHandler *handlers.BucketHandler, uploadHandler *handlers.UploadHandler) *gin.Engine {
+func SetupRouter(bucketHandler *handlers.BucketHandler, uploadHandler *handlers.UploadHandler) *gin.Engine {
 	router := gin.Default()
 
 	router.Use(middlewares.Logger())

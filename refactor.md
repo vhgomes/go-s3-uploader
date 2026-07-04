@@ -24,6 +24,8 @@ Em produção, ao receber SIGTERM (deploy, scale down), o processo mata abruptam
    - Aguarde `ctx.Done()` para receber sinal de shutdown
    - Use `srv.Shutdown` com timeout de 5 segundos
 
+[x]
+
 ---
 
 ### [CRÍTICO] — Falta de validação de bucket existente antes de upload
