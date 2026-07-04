@@ -2,8 +2,6 @@ package services
 
 import (
 	"context"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -32,7 +30,7 @@ func NewPresignedService(s3Client *s3.Client, cfg *appconfig.Config) *PresignedS
 
 func (s *PresignedService) GeneratePresignedURL(ctx context.Context, filename string) (*responses.PresignedURLResponse, error) {
 	fileKey := utils.GenerateFileKey(filename)
-	
+
 	utils.Info("Generating presigned URL", zap.String("filename", filename), zap.String("file_key", fileKey))
 
 	input := &s3.PutObjectInput{
@@ -57,14 +55,4 @@ func (s *PresignedService) GeneratePresignedURL(ctx context.Context, filename st
 		Filename:  filename,
 		Headers:   map[string]string{},
 	}, nil
-}
-
-func (s *PresignedService) isAllowedFileType(filename string) bool {
-	ext := strings.ToLower(filepath.Ext(filename))
-	for _, allowedExt := range s.config.Security.AllowedFileExtensions {
-		if ext == strings.ToLower(allowedExt) {
-			return true
-		}
-	}
-	return false
 }

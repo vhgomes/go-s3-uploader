@@ -107,6 +107,8 @@ O logger customizado usa `fmt.Printf` em vez de structured logging. O projeto j�
 2. Inclua campos estruturados: method, path, client_ip, duration, status
 3. Configure nível de log por ambiente (debug em dev, info em prod)
 
+[x]
+
 ---
 
 ### [IMPORTANTE] — Configuração de CORS e Logger sem condição de ambiente
@@ -137,6 +139,8 @@ O método `isAllowedFileType` é definido mas nunca usado. A validação de exte
 
 **Correção:**
 Remova o método `isAllowedFileType` do `PresignedService`.
+
+[x]
 
 ---
 
