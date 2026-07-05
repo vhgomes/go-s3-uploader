@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"mime/multipart"
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 	"github.com/vhgomes/go-s3-uploader/internal/services"
@@ -62,24 +64,56 @@ func (h *UploadHandler) UploadMultipleFiles(c *gin.Context) {
 		return
 	}
 
+	const maxConcurrentUploads = 5
+
+	type uploadResult struct {
+		result map[string]interface{}
+		err    string
+	}
+
+	resultsChan := make(chan uploadResult, len(files))
+	defer close(resultsChan)
+
+	semaphore := make(chan struct{}, maxConcurrentUploads)
+	var wg sync.WaitGroup
+
+	for _, file := range files {
+		wg.Add(1)
+		go func(f *multipart.FileHeader) {
+			defer wg.Done()
+
+			semaphore <- struct{}{}
+			defer func() { <-semaphore }()
+
+			fileKey, fileBytes, err := utils.ProcessFile(f, h.uploadService.GetAllowedExtensions())
+			if err != nil {
+				utils.Error("Failed to process file", err, zap.String("filename", f.Filename))
+				resultsChan <- uploadResult{err: f.Filename + ": " + err.Error()}
+				return
+			}
+
+			if err := h.uploadService.UploadFile(c.Request.Context(), f.Filename, fileBytes); err != nil {
+				utils.Error("Upload failed", err, zap.String("filename", f.Filename))
+				resultsChan <- uploadResult{err: f.Filename + ": " + err.Error()}
+				return
+			}
+
+			resultsChan <- uploadResult{result: utils.BuildUploadResponse(f, fileKey)}
+		}(file)
+	}
+
+	wg.Wait()
+
 	results := make([]map[string]interface{}, 0)
 	errors := make([]string, 0)
 
-	for _, file := range files {
-		fileKey, fileBytes, err := utils.ProcessFile(file, h.uploadService.GetAllowedExtensions())
-		if err != nil {
-			utils.Error("Failed to process file", err, zap.String("filename", file.Filename))
-			errors = append(errors, file.Filename+": "+err.Error())
-			continue
+	for i := 0; i < len(files); i++ {
+		uploadResult := <-resultsChan
+		if uploadResult.err != "" {
+			errors = append(errors, uploadResult.err)
+		} else {
+			results = append(results, uploadResult.result)
 		}
-
-		if err := h.uploadService.UploadFile(c.Request.Context(), file.Filename, fileBytes); err != nil {
-			utils.Error("Upload failed", err, zap.String("filename", file.Filename))
-			errors = append(errors, file.Filename+": "+err.Error())
-			continue
-		}
-
-		results = append(results, utils.BuildUploadResponse(file, fileKey))
 	}
 
 	status := http.StatusOK
