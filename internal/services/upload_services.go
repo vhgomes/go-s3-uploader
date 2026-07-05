@@ -46,14 +46,14 @@ func (s *UploadService) UploadFile(ctx context.Context, fileName string, file []
 	}
 
 	fileKey := utils.GenerateFileKey(fileName)
-	
+
 	utils.Info("Uploading file to S3", zap.String("filename", fileName), zap.Int64("size", int64(len(file))), zap.String("file_key", fileKey))
 
 	input := &s3.PutObjectInput{
 		Bucket:        aws.String(s.config.S3.UploadBucket),
 		Key:           aws.String(fileKey),
 		Body:          bytes.NewReader(file),
-		ContentType:   aws.String(utils.DetectContentType(fileName)),
+		ContentType:   aws.String(utils.DetectContentType(file, fileName)),
 		ContentLength: aws.Int64(int64(len(file))),
 
 		Metadata: map[string]string{

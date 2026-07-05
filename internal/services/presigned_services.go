@@ -36,7 +36,7 @@ func (s *PresignedService) GeneratePresignedURL(ctx context.Context, filename st
 	input := &s3.PutObjectInput{
 		Bucket:      aws.String(s.config.S3.UploadBucket),
 		Key:         aws.String(fileKey),
-		ContentType: aws.String(utils.DetectContentType(filename)),
+		ContentType: aws.String(utils.DetectContentType(nil, filename)),
 	}
 
 	req, err := s.presignClient.PresignPutObject(ctx, input, func(opts *s3.PresignOptions) {

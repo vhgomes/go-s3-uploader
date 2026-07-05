@@ -19,10 +19,15 @@ func GenerateFileKey(fileName string) string {
 	return fmt.Sprintf("%s-%s%s", timestamp, encodedName, ext)
 }
 
-func DetectContentType(filename string) string {
-	ext := strings.ToLower(filepath.Ext(filename))
+func DetectContentType(fileBytes []byte, filename string) string {
+	if len(fileBytes) > 0 {
+		detectedType := http.DetectContentType(fileBytes)
+		if detectedType != "application/octet-stream" {
+			return detectedType
+		}
+	}
 
-	// Gerado por IA
+	ext := strings.ToLower(filepath.Ext(filename))
 	contentTypes := map[string]string{
 		".jpg":  "image/jpeg",
 		".jpeg": "image/jpeg",

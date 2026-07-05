@@ -66,7 +66,6 @@ O método `GeneratePresignedURL` está definido com receiver `(s *UploadService)
 1. Mova o método `GeneratePresignedURL` para `PresignedService`
 2. No `upload_handler.go`, armazene `presignedService` no struct
 3. No método `GeneratePresignedURL` do handler, use `h.presignedService`
-
 [x]
 ---
 
@@ -86,6 +85,7 @@ CORS com `Access-Control-Allow-Origin: *` é aceitável para desenvolvimento, ma
 1. Crie middleware CORS que aceita lista de origens permitidas
 2. Use configuração por ambiente (dev = `*`, prod = origens específicas)
 3. Valide `Origin` header antes de retornar `Access-Control-Allow-Origin`
+[x]
 
 ---
 
@@ -176,22 +176,6 @@ O construtor recebe `service *services.PresignedService` mas não o armazena. O 
 
 [x]
 
----
-
-### [IMPORTANTE] — Falta timeout no contexto das operações S3
-
-**Localização:** `internal/services/upload_services.go:27`, `s3_services.go:57`
-
-**Problema:**
-O `ctx` propagado é o da request HTTP. Correto. Mas:
-- O timeout de 10s no `main()` é apenas para startup
-- Operações S3 podem levar muito tempo para uploads grandes
-- Cliente pode ficar esperando indefinidamente se S3 estiver lento
-
-**Correção:**
-1. Use `context.WithTimeout` para operações S3
-2. Defina timeout configurável via `.env` (ex: `S3_OPERATION_TIMEOUT=30s`)
-3. Passe o novo contexto com timeout para as operações S3
 
 ---
 
@@ -208,6 +192,8 @@ Estruture os erros para incluir contexto:
 - "connection refused" se endpoint não alcançável
 - "bucket not found" se não conseguir listar
 
+[x]
+
 ---
 
 ### [MELHORIA] — Magic numbers e strings
@@ -221,6 +207,8 @@ Estruture os erros para incluir contexto:
 1. Use `cfg.Server.Port` em vez de `":8080"`
 2. Extraia `200` para constante `http.StatusOK`
 3. Coloque `100` em constante ou config (ex: `cfg.S3.DefaultMaxKeys`)
+
+[x]
 
 ---
 
