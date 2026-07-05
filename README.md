@@ -27,10 +27,42 @@ Antes de rodar a aplicação, instale:
 
 ---
 
-## 🧰 Configuração do Ambiente
+## 🚀 Quick Start com Makefile
+
+Este projeto inclui um **Makefile** que automatiza o setup e desenvolvimento. Para um start rápido:
+
+```bash
+# 1️⃣ Setup completo (Docker + Bucket + Dependencies)
+make setup
+
+# 2️⃣ Inicia o servidor em desenvolvimento
+make dev
+
+# Em outro terminal, teste a API:
+curl -X POST http://localhost:8080/api/health
+```
+
+**Para mais comandos disponíveis:**
+```bash
+make help
+```
+
+Veja [MAKEFILE.md](./MAKEFILE.md) para documentação completa.
+
+---
+
+## 🧰 Configuração Manual do Ambiente
+
+Se preferir não usar o Makefile:
 
 ### 1️⃣ Crie um arquivo `.env`
 
+Copie do template:
+```bash
+cp .env.example .env
+```
+
+Ou configure manualmente:
 ```bash
 AWS_ACCESS_KEY_ID=test
 AWS_SECRET_ACCESS_KEY=test
@@ -42,13 +74,29 @@ S3_UPLOAD_BUCKET=uploads
 SERVER_HOST=0.0.0.0
 SERVER_PORT=8080
 ```
-### 2️⃣ Suba o LocalStack
-```
-docker run --rm -it -p 4566:4566 -p 4571:4571 localstack/localstack
 
+### 2️⃣ Suba o LocalStack
+
+Opção A - Com Docker Compose:
+```bash
+docker-compose up -d
+```
+
+Opção B - Com Docker direto:
+```bash
+docker run --rm -it -p 4566:4566 -p 4571:4571 localstack/localstack
+```
+
+### 3️⃣ Crie o bucket S3
+```bash
 aws --endpoint-url=http://localhost:4566 s3 mb s3://uploads
 
 aws --endpoint-url=http://localhost:4566 s3 ls
+```
+
+### 4️⃣ Execute a aplicação
+```bash
+go run cmd/main.go
 ```
 
 ---
